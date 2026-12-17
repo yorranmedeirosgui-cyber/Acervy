@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acervo de Vídeos</title>
+    <style>
+        :root {
+            --primary: #1DA1F2;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-dark: #14171a;
+            --text-light: #657786;
+            --border: #e1e8ed;
+        }
+
+        /* --- DARK MODE VARIABLES --- */
+        body.dark-mode {
+            --bg: #15202b;
+            --card-bg: #192734;
+            --text-dark: #ffffff;
+            --text-light: #8899a6;
+            --border: #38444d;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            transition: background-color 0.3s ease;
+        }
+
+        /* --- Topo com Título, Logo do X e Toggle Dark Mode --- */
+        .acervo-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            position: relative;
+        }
+        .acervo-header h1 {
+            font-size: 28px;
+            color: var(--text-dark);
+            margin: 0;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            transition: color 0.3s ease;
+        }
+        .x-logo {
+            width: 28px;
+            height: 28px;
+            fill: var(--text-dark);
+            transition: fill 0.3s ease;
+        }
+        
+        .theme-toggle {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .theme-toggle:hover { transform: scale(1.1); }
+
+        /* --- Barra de Busca e Roleta --- */
+        .search-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            max-width: 650px;
+            margin: 0 auto 20px auto;
+        }
+        .search-wrapper {
+            position: relative;
+            flex-grow: 1;
+        }
+        .search-bar {
+            width: 100%;
+            padding: 14px 20px 14px 45px;
+            border: 1px solid var(--border);
+            background-color: var(--card-bg);
+            color: var(--text-dark);
+            border-radius: 30px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.3s;
+        }
+        .search-bar:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(29,161,242,0.2); }
+        .search-icon { position: absolute; left: 15px; top: 15px; font-size: 18px; color: var(--text-light); }
+        
+        .btn-roulette {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 10px rgba(29, 161, 242, 0.3);
+        }
+        .btn-roulette:hover { background: #1a91da; transform: translateY(-2px); }
+
+        /* --- Filtros --- */
+        .filters {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        .filter-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-dark);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: 0.2s;
+            text-transform: capitalize;
+        }
+        .filter-btn:hover { background: var(--bg); opacity: 0.8; }
+        .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* --- Grid --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* --- Cards --- */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s, border-color 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        .card.hidden, .card.media-unavailable { display: none; }
+
+        .card-frame {
+            width: 100%;
+            height: 160px;
+            background: linear-gradient(135deg, #15202b 0%, #192734 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-bottom: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .card-frame::after {
+            content: "X";
+            position: absolute;
+            font-size: 120px;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.02);
+            font-family: Arial, sans-serif;
+            user-select: none;
+            z-index: 0;
+        }
+
+        .thumb-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            z-index: 1;
+        }
+
+        .preview-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            z-index: 2;
+        }
+
+        .play-icon {
+            font-size: 32px;
+            color: white;
+            background: rgba(29, 161, 242, 0.9);
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: 0.3s ease;
+            padding-left: 6px; 
+            box-sizing: border-box;
+            z-index: 3;
+            pointer-events: none;
+        }
+        
+        .card-content {
+            padding: 16px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-tags {
+            margin-bottom: 10px;
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .tag {
+            background: rgba(29, 161, 242, 0.1);
+            color: var(--primary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 1px solid rgba(29, 161, 242, 0.2);
+        }
+
+        /* Métricas Chiques */
+        .card-metrics {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .card-desc {
+            font-size: 14px;
+            color: var(--text-dark);
+            line-height: 1.4;
+            margin-bottom: 12px;
+            flex-grow: 1;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: none;
+        }
+        .btn-open { background: var(--primary); color: white; }
+        .btn-open:hover { background: #1a91da; }
+        .btn-copy { background: var(--bg); color: var(--text-dark); border: 1px solid var(--border); }
+        .btn-copy:hover { filter: brightness(0.95); }
+
+        /* --- Toast Notification (Elegante) --- */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #14171a;
+            color: #fff;
+            text-align: center;
+            border-radius: 30px;
+            padding: 16px 24px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 20px;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.4s, bottom 0.4s;
+            font-weight: bold;
+            box-shadow: 0px 10px 30px rgba(0,0,0,0.3);
+            font-size: 15px;
+        }
+        body.dark-mode #toast { background-color: #ffffff; color: #14171a; }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 40px;
+        }
+    
+        .download-circle { position: absolute; top: 10px; right: 10px; z-index: 5; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.65); color: white; display: grid; place-items: center; cursor: pointer; padding: 0; transition: background .2s; }
+        .download-circle:hover { background: var(--primary); }
+        .download-circle:disabled { opacity: .5; cursor: not-allowed; }
+        .download-circle svg { width: 20px; height: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="acervo-header">
+    <svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+    </svg>
+    <h1>Acervo de Vídeos</h1>
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙</button>
+</div>
+
+<div class="search-container">
+    <div class="search-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-bar" placeholder="Buscar no acervo... (ex: Dummy, Beatriz, Gil, Jojo, Gretchen)" onkeyup="searchCards()">
+    </div>
+    <button class="btn-roulette" onclick="surpreendaMe()">🎲 Sortear</button>
+</div>
+
+<div class="filters" id="filterContainer">
+    <button class="filter-btn active" onclick="filterSelection('all')">Todos</button>
+    <button class="filter-btn" onclick="filterSelection('engraçado')">Engraçado</button>
+    <button class="filter-btn" onclick="filterSelection('feliz')">Feliz</button>
+    <button class="filter-btn" onclick="filterSelection('triste')">Triste</button>
+    <button class="filter-btn" onclick="filterSelection('animais')">Animais</button>
+    <button class="filter-btn" onclick="filterSelection('deolane')">Deolane</button>
+    <button class="filter-btn" onclick="filterSelection('financeiro')">Financeiro</button>
+    <button class="filter-btn" onclick="filterSelection('futebol')">Futebol</button>
+    <button class="filter-btn" onclick="filterSelection('gretchen')">Gretchen</button>
+    <button class="filter-btn" onclick="filterSelection('novelas')">Novelas</button>
+    <button class="filter-btn" onclick="filterSelection('patixa')">Patixa</button>
+    <button class="filter-btn" onclick="filterSelection('reality')">Reality</button>
+    <button class="filter-btn" onclick="filterSelection('tulla')">Tulla</button>
+    <button class="filter-btn" onclick="filterSelection('tv')">TV</button>
+</div>
+
+<div class="grid" id="memeGrid"></div>
+
+<div id="toast">Link copiado com sucesso! ✨</div>
+
+<script>
+    // --- LÓGICA DARK MODE ---
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+        const btn = document.getElementById('themeBtn');
+        if (document.body.classList.contains('dark-mode')) {
+            btn.textContent = '☀️';
+            localStorage.setItem('acervo_theme', 'dark');
+        } else {
+            btn.textContent = '🌙';
+            localStorage.setItem('acervo_theme', 'light');
+        }
+    }
+
+    // Checar preferência salva
+    window.onload = () => {
+        if (localStorage.getItem('acervo_theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('themeBtn').textContent = '☀️';
+        }
+    }
+
+    // --- ARRAY DE MEMES COMPLETO ---
+    const memes = [
+        // --- 1 ao 50 ---
+        { id: 1, desc: "Mini Dummy dormindo na Globo", url: "https://x.com/gshow/status/1879701593077231849/video/1", cat: "reality" },
+        { id: 2, desc: "beatriz bia do brás de joelhos cantando louvor descansa quem te prometeu garante, eita glória", url: "https://x.com/acervotopazio/status/1797999068481990845/video/1", cat: "reality feliz" },
+        { id: 3, desc: "Mulher batendo no portão desesperadamente", url: "https://x.com/qqrmeme/status/1395577176653770758/video/1", cat: "triste" },
+        { id: 4, desc: "oi gente boa noite, parem de me xingar nos comentários", url: "https://x.com/brunolacerr/status/1391885550236356610/video/1", cat: "triste" },
+        { id: 5, desc: "Beatriz Reis não há ferrolhos, nem portas", url: "https://x.com/biadobrasacerv/status/1881725236942692835/video/1", cat: "reality" },
+        { id: 6, desc: "não adianta me intimidar eu sou cria de favela deixa eu sentar", url: "https://x.com/acervommes/status/1717535593591173339/video/1", cat: "" },
+        { id: 7, desc: "hahahahana ela", url: "https://x.com/acervonicoo/status/1814330607649853652/video/1", cat: "feliz" },
+        { id: 8, desc: "eu amo voces mais que tudo nessa vida", url: "https://x.com/rainitter/status/2036630258690961736/video/1", cat: "feliz" },
+        { id: 9, desc: "eu gosto demais de um monte de gays", url: "https://x.com/cairossauro/status/1364307474304692226/video/1", cat: "feliz" },
+        { id: 10, desc: "cariucha solicitando o número do pix pixie de alguém", url: "https://x.com/meusdocumento/status/2054256095510618549/video/1", cat: "financeiro" },
+        { id: 11, desc: "Oi galera, venham comigo", url: "https://x.com/bestoftulla/status/1548699089444999170/video/1", cat: "tulla feliz" },
+        { id: 12, desc: "macaquinho trabalhando no escritório", url: "https://x.com/lowkeyalbert/status/2052357323650175154/video/1", cat: "animais" },
+        { id: 13, desc: "compilado de zoom em personagens de três graças", url: "https://x.com/acervotv/status/2052148473680556527/video/1", cat: "novelas" },
+        { id: 14, desc: "Oi, você quer a rita cadillac?", url: "https://x.com/Acervyyo/status/1945886510705701324/video/1", cat: "" },
+        { id: 15, desc: "Gatinho sensualizando", url: "https://x.com/Miaw/status/2051704726333317389/video/1", cat: "animais feliz" },
+        { id: 16, desc: "Cachorro em choque com voz fininha", url: "https://x.com/acervonicoo/status/2051724630780428541/video/1", cat: "animais triste" },
+        { id: 17, desc: "Cachorro assistindo stories", url: "https://x.com/mendeswqr/status/2051778777475109316/video/1", cat: "animais" },
+        { id: 18, desc: "Jojo cancelando evento que marcou", url: "https://x.com/Itspedrito/status/2051385604718383333/video/1", cat: "triste" },
+        { id: 19, desc: "joão pedro joaopedrojps andando montando montado a cavalo ao som de dominique", url: "https://x.com/queenrdom/status/1820222373188022720/video/1", cat: "feliz" },
+        { id: 20, desc: "Milena dizendo que não tem dinheiro para tantos processos", url: "https://x.com/BKcomenta/status/2049965833468649765/video/1", cat: "reality triste financeiro" },
+        { id: 21, desc: "Homeme teclando com unhas grandes", url: "https://x.com/hehelenaa/status/2049836318423666965/video/1", cat: "" },
+        { id: 22, desc: "gugu dada novela", url: "https://x.com/rodnei/status/2049285830661775812/video/1", cat: "novelas" },
+        { id: 23, desc: "depois quer vir sentar pro pai vim vai se vai si tratar garota sai da minha bota bola no dra deolane bezerra mulher dj", url: "https://x.com/qqrmeme/status/1457746973499461639/video/1", cat: "deolane" },
+        { id: 24, desc: "streamer wanessa wolf tentando contar uma história se acabando de rir de algo mulher sorrindo rindo", url: "https://x.com/acervim/status/2019862991722700852/video/1", cat: "feliz" },
+        { id: 25, desc: "Vídeo lindolfo samyra sagr", url: "https://x.com/samirasquads/status/2048585336343744869/video/1", cat: "reality" },
+        { id: 26, desc: "macaco cochila e cai quase", url: "https://x.com/Contextmonkeyz/status/2047623626707574907/video/1", cat: "animais triste" },
+        { id: 27, desc: "ele ficou é incomodado por causa do capeta se referindo ao edilson capelinha Corinthians camarote", url: "https://x.com/escarlanas/status/2013765737924501947/video/1", cat: "reality" },
+        { id: 28, desc: "ana paula renault rindo horrores", url: "https://x.com/mrenaultx/status/2030433698542141522/video/1", cat: "reality feliz" },
+        { id: 29, desc: "Toda vez ó mete mete na ana paula", url: "https://x.com/letptt/status/2047653203890610683/video/1", cat: "reality" },
+        { id: 30, desc: "Ana paula xingando", url: "https://x.com/universoomem/status/2047649103014760716/video/1", cat: "reality triste" },
+        { id: 31, desc: "ACERVO TIA MILENA BBB26 COZINHANDO E DIZENDO AMANHÃ VAI TER A TERCEIRA DUAS VEZES BRIGA COM SOL CARA DE DEBOCHE", url: "https://x.com/acervoTiaMilen4/status/2021594279953535344/video/1", cat: "reality" },
+        { id: 32, desc: "Quem é ela? ines brasil", url: "https://x.com/acervo_ines/status/1483634013537505285/video/1", cat: "" },
+        { id: 33, desc: "tulla luana lendo um texto de desculpas se retratando pra alguém", url: "https://x.com/coastlinesfiles/status/1591526399982333952/video/1", cat: "tulla triste" },
+        { id: 34, desc: "Aí está a doutora deolane, aí está", url: "https://x.com/acervodememesb/status/1567189541777248257/video/1", cat: "deolane" },
+        { id: 35, desc: "Lucelia comemora atirandown", url: "https://x.com/ahljdk/status/2042776680691843453/video/1", cat: "novelas feliz" },
+        { id: 36, desc: "gatinho revirando os olhos", url: "https://x.com/Axelpoha/status/2044561424274313239/video/1", cat: "animais triste" },
+        { id: 37, desc: "Ana Paula Renault e o babyliss", url: "https://x.com/lovrenault/status/2044203842074468376/video/1", cat: "reality" },
+        { id: 38, desc: "Samyra no Jornal Nacional", url: "https://x.com/probablynicolas/status/2044129801582022781/video/1", cat: "reality tv" },
+        { id: 39, desc: "Ana paula xingando que ela vai vim aqui", url: "https://x.com/quietmilas/status/2043886390912434559/video/1", cat: "reality triste" },
+        { id: 40, desc: "gretchen no dentista", url: "https://x.com/i/status/2040117007035633762", cat: "gretchen" },
+        { id: 41, desc: "Ana Paula Renault e Juliano Floss dançando", url: "https://x.com/oitributos/status/2039888950270075082/video/1", cat: "reality feliz" },
+        { id: 42, desc: "patixa eu não quero saber de porra de massa", url: "https://x.com/filmemaria2704/status/1998847671671595044/video/1", cat: "triste" },
+        { id: 43, desc: "Gretchen na auto escola", url: "https://x.com/eupacify/status/2039850732757696620/video/1", cat: "gretchen" },
+        { id: 44, desc: "Você merece o mundo samira, samaira", url: "https://x.com/bbb/status/2029283943762088254/video/1", cat: "reality feliz" },
+        { id: 45, desc: "mulher reclamando da vida enquanto segura uma taça de cerveja estupidamente gelada", url: "https://x.com/acervonicoo/status/2039140307829248430/video/1", cat: "triste" },
+        { id: 46, desc: "professora joana d'arc felix de souza explicando a sua orientação feita em harvard", url: "https://x.com/bringtheacervo/status/2033694316044923166/video/1", cat: "" },
+        { id: 47, desc: "Gabi panquequinha assistindo a briga no bbb", url: "https://x.com/everlrrk/status/2038299602357473622/video/1", cat: "reality" },
+        { id: 48, desc: "Ana Paula Renault tirando foto com flash na cara", url: "https://x.com/oppsarigb/status/2037374374517313722/video/1", cat: "reality" },
+        { id: 49, desc: "Patixa cobrando de pagar", url: "https://x.com/BoninhoComenta/status/2037637230542344228/video/1", cat: "financeiro" },
+        { id: 50, desc: "Samira dizendo que está te ameaçando", url: "https://x.com/salenacervo/status/2036269071533003246/video/1", cat: "reality triste" },
+
+        // --- 51 ao 95 ---
+        { id: 51, desc: "Animação seguindo com os olhos (olhar atento e desconfiado)", url: "https://x.com/eduantao/status/2075249014329446590/video/1", cat: "" },
+        { id: 52, desc: "Gil do Vigor gritando e narrando partida da Copa do Mundo afeminado", url: "https://x.com/acervopublico/status/1598426100736180224/video/1", cat: "reality futebol tv feliz" },
+        { id: 53, desc: "Beatriz Reis desabafando: Eu sou muito intensa, quando namorar vou com força", url: "https://x.com/biadobrasacerv/status/1914477690650075624/video/1", cat: "reality feliz" },
+        { id: 54, desc: "Marcia Fu dizendo que gosta da Flor e olhando de canto", url: "https://x.com/luancarlus/status/2074643843719278915/video/1", cat: "feliz" },
+        { id: 55, desc: "Urias feliz cantando na Voz do Brasil (comemoração)", url: "https://x.com/mirwgem/status/2068159247305576668/video/1", cat: "tv feliz" },
+        { id: 56, desc: "Homem feliz realizado com borboletas voando atrás", url: "https://x.com/truestoryarix/status/2064409474861858967/video/1", cat: "feliz" },
+        { id: 57, desc: "Mulheres cantando: Chama as pretas hein, ó as viadas, ó os sem terra", url: "https://x.com/cemiscfloptok/status/2073827639589065114/video/1", cat: "feliz" },
+        { id: 58, desc: "Homem tentando se explicar no quadro branco e complicando tudo", url: "https://x.com/meusdocumento/status/2072527863694155942/video/1", cat: "triste" },
+        { id: 59, desc: "Gretchen: Tem que respeitar meus 37 anos de carreira, sou pioneira e ícone", url: "https://x.com/acervonettinho/status/2071675734385402195/video/1", cat: "gretchen" },
+        { id: 60, desc: "Juliette e Gil do Vigor assistindo jogo do Brasil e gritando", url: "https://x.com/UploadJuliette/status/2071654451862011911/video/1", cat: "futebol reality feliz" },
+        { id: 61, desc: "William Bonner abrindo latinha de água ao vivo", url: "https://x.com/tvglobo/status/207068210287447892/video/1", cat: "tv" },
+        { id: 62, desc: "Lumena Aleluia: Isso é grave Lucas, isso é muito grave!", url: "https://x.com/acervonicoo/status/2070328989898428690/video/1", cat: "reality triste" },
+        { id: 63, desc: "Beatriz Reis (Bia do Brás) contém confiança Rexona", url: "https://x.com/michlslva/status/1746934205257236733/video/1", cat: "reality feliz" },
+        { id: 64, desc: "Mulher dançando: Ai que loucura, ai ai que loucura", url: "https://x.com/falahiago/status/2069158907683962985/video/1", cat: "feliz" },
+        { id: 65, desc: "Gretchen: Mesmo que não tenha nada, tem eu e cabô", url: "https://x.com/acervogeral/status/1523124667971735552/video/1", cat: "gretchen" },
+        { id: 66, desc: "Pato batendo o pé ansioso demais", url: "https://x.com/s44nti/status/2053860892735832106/video/1", cat: "animais triste" },
+        { id: 67, desc: "Homem mexendo no celular calmo enquanto o fundo está explodindo", url: "https://x.com/ojuuaoo/status/2069193177429328129/video/1", cat: "" },
+        { id: 68, desc: "Lucas Paquetá imitando peixe e fazendo careta", url: "https://x.com/2littlennon/status/2068813568070262962/video/1", cat: "feliz" },
+        { id: 69, desc: "Mulher abençoando cachorrinho e rezando ele", url: "https://x.com/gustavotuitaa/status/2068831222944657764/video/1", cat: "animais feliz" },
+        { id: 70, desc: "Mulher chorando em novela da Globo: Quem ama cuida", url: "https://x.com/tvglobo/status/2067408389685055829/video/1", cat: "novelas tv triste" },
+        { id: 71, desc: "Pocah no TVZ segurando o riso ao ouvir Bruna Griphao cantando", url: "https://x.com/globeooc/status/1659588627398025220/video/1", cat: "tv" },
+        { id: 72, desc: "Chiara (Jade Picon) dizendo Dengo na novela Travessia (Legendado)", url: "https://x.com/globeooc/status/1598530803872448513/video/1", cat: "novelas tv" },
+        { id: 73, desc: "Gretchen faz ligação: É a Gretchen cantora que tá falando", url: "https://x.com/aiTunesOF/status/1994858377357234475/video/1", cat: "gretchen" },
+        { id: 74, desc: "Patixa Teló entendendo errado: Não piquito, eu não fiz não", url: "https://x.com/acervotelo/status/2041600050640372093/video/1", cat: "triste" },
+        { id: 75, desc: "Juliette: Oi meus cactos minha gente, eu tô com vergonha", url: "https://x.com/acervommes/status/1512908793482559489/video/1", cat: "reality tv triste" },
+        { id: 76, desc: "Galinha digitando rápido no teclado trabalhando", url: "https://x.com/mellromao/status/2066119931427487842/video/1", cat: "animais" },
+        { id: 77, desc: "Dilma Rousseff tirando foto da taça da Copa do Mundo com um tablet", url: "https://x.com/canalminer3/status/2065892695692693621/video/1", cat: "futebol" },
+        { id: 78, desc: "Cachorrinho de camisa comemorando gol na Copa do Mundo", url: "https://x.com/soueuoalan/status/1683448674343436289/video/1", cat: "animais futebol feliz" },
+        { id: 79, desc: "Wanessa Wolf dançando uniformizada na Copa do Mundo", url: "https://x.com/jardelito/status/2065789667757179205/video/1", cat: "futebol feliz" },
+        { id: 80, desc: "Denise Rocha (Furacão da CPI) mostrando seus remédios", url: "https://x.com/acervonicoo/status/2064906422345691307/video/1", cat: "" },
+        { id: 81, desc: "Deolane Bezerra bebendo água calmamente e concluindo de forma dramática: 'Eu chorei'.", url: "https://x.com/acervogeral/status/1673837081380937728/video/1", cat: "deolane triste" },
+        { id: 82, desc: "Fã emocionada e tremendo muito ao conseguir tirar uma foto com a Deolane Bezerra.", url: "https://x.com/acervogeral/status/1649396977660985345/video/1", cat: "deolane feliz" },
+        { id: 83, desc: "Deolane Bezerra com um olhar penetrante e super séria encarando a câmera.", url: "https://x.com/acervogeral/status/1550642215348846594/video/1", cat: "deolane" },
+        { id: 84, desc: "Mulher contando dezenas de notas de dez reais repetidamente para inflar o patrimônio bancário e disfarçar que está lisa.", url: "https://x.com/qqrmeme/status/2076637766319050756/video/1", cat: "financeiro feliz" },
+        { id: 85, desc: "Gretchen extremamente expressiva, gesticulando muito e revoltada em A Fazenda: 'Fui a única que não completou a prova!'.", url: "https://x.com/acervozinho/status/2075704182946897980/video/1", cat: "reality gretchen triste" },
+        { id: 86, desc: "A consagrada atriz se recusando a comer caviar chique para poder dar seu texto na novela.", url: "https://x.com/acervopilar/status/2075761531405390257/video/1", cat: "novelas tv triste" },
+        { id: 87, desc: "Madame Pilar não deixando a empregada escutar a sua música em paz na novela.", url: "https://x.com/whoisjupa/status/2075746550580441357/video/1", cat: "novelas tv triste" },
+        { id: 88, desc: "O clássico e viral doguinho completamente chocado com a situação.", url: "https://x.com/NickSkell/status/2076372336115061123/video/1", cat: "animais triste" },
+        { id: 89, desc: "Gretchen relatando encantada sobre um primeiro encontro maravilhoso: 'Um beijo na testa que me deixou envolvida'.", url: "https://x.com/acervomanga/status/1566108129384964101/video/1", cat: "gretchen feliz" },
+        { id: 90, desc: "Gretchen indignada ao telefone dando carteirada: 'Eu estudei, fiz faculdade, sou formada!'.", url: "https://x.com/AcervoGretchen/status/1253859416232910854/video/1", cat: "gretchen triste" },
+        { id: 91, desc: "Gretchen prometendo foco e dizendo que sabe conversar de um jeito que intimida as pessoas no reality.", url: "https://x.com/AcervoGretchen/status/1253771514673082370/video/1", cat: "reality gretchen" },
+        { id: 92, desc: "Gretchen entregando tudo e desfilando cheia de elegância de casaco de frio pela Champs-Élysées.", url: "https://x.com/AcervoGretchen/status/1243550862737276931/video/1", cat: "gretchen feliz" },
+        { id: 93, desc: "Gretchen reafirmando com muita convicção e alegria a sua paixão pelos circos.", url: "https://x.com/AcervoGretchen/status/1375049647060844546/video/1", cat: "gretchen feliz" },
+        { id: 94, desc: "O icônico vídeo da Tulla Luana passando por apuros e fazendo exigências dentro da ambulância.", url: "https://x.com/bestoftulla/status/1960427819986739503/video/1", cat: "tulla triste" },
+        { id: 95, desc: "Cachorrinho Shih Tzu muito melancólico refletindo sobre o espaço-tempo ao som de um piano jazz.", url: "https://x.com/qqrmeme/status/2076139734934708420/video/1", cat: "animais triste" },
+
+        // --- 96 ao 120 ---
+        { id: 96, desc: "Lia saindo da porta e chorando no bbb com felicidade e tristeza", url: "https://x.com/acervommes/status/1361439612976197639/video/1", cat: "reality feliz triste" },
+        { id: 97, desc: "Tô lá e aqui assim a gente segue de volta pros estúdios pro estúdio obrigada amiga pelas informações mulher repórter", url: "https://x.com/qqrmeme/status/2016858868173996355/video/1", cat: "tv feliz" },
+        { id: 98, desc: "Marcia fu de 'a fazenda' pensativa decepcionada pensando quase chorando querendo chorar ah ai marcia nao faz isso", url: "https://x.com/mabinhe/status/1795918956055699549/video/1", cat: "triste reality" },
+        { id: 99, desc: "Mulher senhora deitada na cama acordando levantando e vendo que desencarnou morreu foi dessa pra melhor", url: "https://x.com/qqrmeme/status/2076841106126327813/video/1", cat: "" },
+        { id: 100, desc: "Sueli e Fátima fernanda torres andrea beltrao da série tapas e beijos dançando rebolando pulando bebendo felizes", url: "https://x.com/thalinhe/status/1965247221823414284/video/1", cat: "feliz tv" },
+        { id: 101, desc: "Mulher pensativa na vida e conversando", url: "https://x.com/gbrlmrt/status/2077064255853994098/video/1", cat: "" },
+        { id: 102, desc: "Menino dançando bang anitta feliz sendo criança", url: "https://x.com/acervodisc/status/1392843534659735559/video/1", cat: "feliz" },
+        { id: 103, desc: "Proibida entrada de pessoas estranhas ainda bem que eu sou normal solineuza dira paes lendo placa e errando o sentido", url: "https://x.com/qqrmeme/status/2077362552779022536/video/1", cat: "tv feliz" },
+        { id: 104, desc: "Publico aplaudindo mulher e a mulher sem graça com os aplausos", url: "https://x.com/britreacts/status/1560338618710900737/video/1", cat: "feliz" },
+        { id: 105, desc: "Reações mais que perfeitas (rafa justos)", url: "https://x.com/acervonicoo/status/2075416185999421453/video/1", cat: "" },
+        { id: 106, desc: "Patixa teló bem feliz dançando voando pro pará de sua prima joelma", url: "https://x.com/acervotelo/status/2070259377970254307/video/1", cat: "feliz" },
+        { id: 107, desc: "Cheguei e falei assim: ué o almoço não tá pronto? 8 horas pra fazer um arroz e fritar um peixe - Nicole Bahls", url: "https://x.com/acervommes/status/1391407561937670153/video/1", cat: "" },
+        { id: 108, desc: "Chega, basta, chega de corrupção, muda brasil paulo gustavo", url: "https://x.com/jairmearrependi/status/1389756152121016326/video/1", cat: "feliz" },
+        { id: 109, desc: "Rainha do ringue shooney da rapper camisa azul gritando depois balançando o braço no ritmo de 16 carriages", url: "https://x.com/riiverdancestan/status/1806609382559384009/video/1", cat: "feliz" },
+        { id: 110, desc: "Cachorrinho assistindo tv", url: "https://x.com/acervodoguinhos/status/2076452539617128553/video/1", cat: "animais" },
+        { id: 111, desc: "Aquela pessoa que não consegue acordar cedo acordando com o alarme tocando levantando aborrecida estressada", url: "https://x.com/Y4SHWA/status/2067020841796206929/video/1", cat: "" },
+        { id: 112, desc: "Homem espirrando varias vezes repedidamente sem parar rinite resfriado mal doente gripe", url: "https://x.com/queirozvict/status/1752556326167663004/video/1", cat: "" },
+        { id: 113, desc: "Urso lendo um livro e chocado com as informações", url: "https://x.com/Xiaroyt/status/2007443575999467665/video/1", cat: "triste feliz" },
+        { id: 114, desc: "Homem escalando um trem enquando ele está muito rápido", url: "https://x.com/eat5G/status/1977164961810985412/video/1", cat: "" },
+        { id: 115, desc: "Erika hilton deputada federal psol são paulo sp esquerda socialista trans lgbt votação escala 6x1 gritando vitória", url: "https://x.com/politicacervo/status/2060963322480967890/video/1", cat: "" },
+        { id: 116, desc: "Marciana sensitiva bruxa wicca vidente oráculo visitando um cativeiro repleto de encosto isso aqui é um quartinho", url: "https://x.com/acervobelissimo/status/2070288157308793323/video/1", cat: "" },
+        { id: 117, desc: "Web diva fazendo pity bait se vitimizando por compaixão e ficando com raiva ofendida magoada concordarem tulla luana", url: "https://x.com/qqrmeme/status/2034460616623071266/video/1", cat: "tulla feliz" },
+        { id: 118, desc: "Leão que era cachorro fantasiado ia", url: "https://x.com/Okay_Bye___/status/2074785650969329947/video/1", cat: "feliz" },
+        { id: 119, desc: "João pedro lomotif virando vários copos de cerveja bebida", url: "https://x.com/acervozinho/status/2068850235737055447/video/1", cat: "feliz" },
+        { id: 120, desc: "4 gays tentando colocar uma cinta modeladora com muita força e luta em um gay gordo bora emagrece puxa puxa puxa", url: "https://x.com/itemsalvo/status/2056786930189185120/video/1", cat: "feliz" },
+        
+        // --- 121 ao 157 ---
+        { id: 121, url: "https://x.com/AcervoPadry/status/1341528860387635200/video/1", desc: "Tatá Werneck MTV trolalá pães ou poes?", cat: "feliz" },
+        { id: 122, url: "https://x.com/memechave/status/1268960433869914113/video/1", desc: "Andressa urache urach desejando feliz aniversário", cat: "feliz" },
+        { id: 123, url: "https://x.com/memechave/status/1272305529713496079/video/1", desc: "Uma gay de preto correndo e gritando horrores", cat: "feliz" },
+        { id: 124, url: "https://x.com/memechave/status/1328430878347972612/video/1", desc: "maria cururu dando bom dia", cat: "feliz" },
+        { id: 125, url: "https://x.com/acervoclassicos/status/1937345223023059110/video/1", desc: "compilados de vídeos do bob esponja sendo extremamente com summertime da banda the sunday de fundo. SpongeBob is so kind cute", cat: "feliz" },
+        { id: 126, url: "https://x.com/cel0fc/status/2081774997358473524/video/1", desc: "eu não prefiro nenhum pq eu tenho capa", cat: "feliz" },
+        { id: 127, url: "https://x.com/dykevidsarchive/status/2001842732709634133/video/1", desc: "mulher chorando triste deprimida fiona gallagher emmy rossum cena de casamento shameless vestido de noiva noiva capela igreja o metrô chappell roan edição reação vídeo meme", cat: "triste" },
+        { id: 128, url: "https://x.com/acervonicoo/status/2081935680393928785/video/1", desc: "começou COH-MEH-ÇOU é todo dia!! (malevola)!", cat: "feliz" },
+        { id: 129, url: "https://x.com/_Jojosi/status/1809027438690636163/video/1", desc: "mulher feliz bebendo, dançando e feliz ao som de funk", cat: "feliz" },
+        { id: 130, url: "https://x.com/kylieguiacervo/status/2081478928040947924/video/1", desc: "kylie gui compilado entrando e saindo do uber querendo ou não", cat: "financeiro feliz" },
+        { id: 131, url: "https://x.com/acervonicoo/status/2003158281028788502/video/1", desc: "fooooo-o-o-o-o-da-se vamos dansá (pepita)", cat: "feliz" },
+        { id: 132, url: "https://x.com/acervozinho/status/1998079956728045918/video/1", desc: "patixa teló exibindo sua classe e elegância rindo dando sua risada de rica", cat: "feliz patixa" },
+        { id: 133, url: "https://x.com/AcervoFace/status/1956078529231380593/video/1", desc: "patixa rindo gargalhando muito após receber uma ameaça em seu celular de um fã", cat: "feliz patixa" },
+        { id: 134, url: "https://x.com/acervodaurach/status/1723153686233231401/video/1", desc: "andressa urach fazendo caras e bocas  de chocada enquanto entrevistadora fala", cat: "feliz" },
+        { id: 135, url: "https://x.com/acervofossy/status/1947613129648836997/video/1", desc: "flordelis flor de lis cantando musica caminhando eu vou para canaã com uma garrafa de gatorade roxo do lado", cat: "feliz" },
+        { id: 136, url: "https://x.com/andresmiguer/status/2023979354053632395/video/1", desc: "macaquinho triste deitado no colo do humano recebendo carinho", cat: "animais triste" },
+        { id: 137, url: "https://x.com/siaggl/status/2081121692156362883/video/1", desc: "ganso caindo triste", cat: "animais triste" },
+        { id: 138, url: "https://x.com/acervodoguinhos/status/2080793749551227366/video/1", desc: "cachorrinho ouvindo música", cat: "animais triste" },
+        { id: 139, url: "https://x.com/acervobelissimo/status/2072310265186484488/video/1", desc: "revirando o olho fazendo caras e bocas de puro ranço com seu sobrinho debochando ai eu adoro olha minha cara de quem adoro encarando indignada com a audácia da provocação homens de peruca video reacao", cat: "triste" },
+        { id: 140, url: "https://x.com/eduantao/status/2070277495685792069/video/1", desc: "menino nervoso", cat: "triste" },
+        { id: 141, url: "https://x.com/eupaulopontes/status/2080139628858785844/video/1", desc: "Raiane Ferreira deitada no chão que foi rebatada", cat: "feliz" },
+        { id: 142, url: "https://x.com/acervokarolconk/status/1384314346264727554/video/1", desc: "mamacita Karol Conká cantando musica rihanna", cat: "feliz" },
+        { id: 143, url: "https://x.com/poponze/status/2080396915766665620/video/1", desc: "Patrícia Abravanel reflete após ficar presa no trânsito: 'Peguei o maior trânsito. Se tem uma coisa que pode acabar com o meu dia é a noite. Uma coisa que não sai da minha cabeça é meu cérebro. E, se você parar para pensar, você vai pensar parado'", cat: "feliz" },
+        { id: 144, url: "https://x.com/dykevidsarchive/status/1928374577299636322/video/1", desc: "ainha diva trabalhadora com múltiplos empregos reservada e ocupada vendedora brasileira motorista mecânica entregadora caixa queixudaqueen vídeo de reação tiktok meme", cat: "feliz" },
+        { id: 145, url: "https://x.com/thiegocomenta/status/2029970323651596446/video/1", desc: "Deolane cantando com 200k no dente cartão black falta nada esquece as irmã ta estourada", cat: "deolane feliz financeiro" },
+        { id: 146, url: "https://x.com/acervonoveIas/status/1433906834159640576/video/1", desc: "silvia tenta estourar o cofre de ferraço na marretada", cat: "financeiro" },
+        { id: 147, url: "https://x.com/6meperdoa/status/2080281515397693536/video/1", desc: "urso ficando mucho desanimado", cat: "triste" },
+        { id: 148, url: "https://x.com/acervotelo/status/2062335029884203192/video/1", desc: "patixa com faca afiada cosplay de arlequina", cat: "patixa" },
+        { id: 149, url: "https://x.com/senshi_real/status/2064012458897875375/video/1", desc: "cachorro esperando e olhando meio desconfiado", cat: "animais" },
+        { id: 150, url: "https://x.com/matheuscrislli/status/2080322670764167319/video/1", desc: "hum to gag com isso tudo", cat: "novelas tv" },
+        { id: 151, url: "https://x.com/koocazero/status/1751743592060579944/video/1", desc: "vanessa lopes chorando desolada muito triste falando ai que saco eu nao vou conseguir nao vou nao consigo choramingando apos eliminacao sentando sentada na cama verde bbb meme video", cat: "reality triste" },
+        { id: 152, url: "https://x.com/acervonicoo/status/1680254493638656001/video/1", desc: "rita cadillac chorando pq eu tenho vergonha de mim mesma", cat: "reality triste tv" },
+        { id: 153, url: "https://x.com/acervobelissimo/status/2071612323844727003/video/1", desc: "dri e re dois por todos homens de peruca apresentadora de programa matinal praticando sororiedade e saindo em defesa de sua grande amiga sub celebridade que se passou um pouco discursando contra a cultura do cancelamento com voz aveludada pacifista conciliadora video reacao", cat: "" },
+        { id: 154, url: "https://x.com/EquipeAcervo/status/2073179305375392084/video/1", desc: "patixa se casando", cat: "feliz patixa" },
+        { id: 155, url: "https://x.com/pacifylyric/status/2078171431892848937/video/1", desc: "raiane ao som de anitta Deus existe, meio dopada", cat: "feliz" },
+        { id: 156, url: "https://x.com/acervogeral/status/1944556978942185642/video/1", desc: "sueli aos prantos agradecendo falando oh glória chorando muito", cat: "feliz triste tv" },
+        { id: 157, url: "https://x.com/acervogeral/status/1623644233419694082/video/1", desc: "mulher meio enjoada na correria do dia a dia carregando cafés muito atarefada", cat: "" },
+        
+        // --- 158 ao 180 (Novos Inseridos Categorizados) ---
+        { id: 158, url: "https://x.com/qqrmeme/status/2077906128302903703/video/1", desc: "patricia pires blablacar mulher com vestido preto e blush vermelho forte exagerado maquiagem exagerada mexendo no cabelo esperando cliente clientes na esquina ao som música da marília mendonça troca de calçada garota programa gp acompanhante prostituta solitária sozinha noite", cat: "triste engraçado" },
+        { id: 159, url: "https://x.com/PaataNahiYar/status/2083475364651889030/video/1", desc: "capivara se olhando no espelho com artefato", cat: "animais triste engraçado" },
+        { id: 160, url: "https://x.com/AcessoAnittaR/status/2085726105546211710/video/1", desc: "Anitta brinca com Ana Maria Braga: “Quando tocou o despertador [hoje cedo], eu lembrei porque que eu nunca mais vim.”", cat: "tv feliz engraçado" },
+        { id: 161, url: "https://x.com/PatriciaRChagas/status/1758065120700219522/video/1", desc: "Bia ficou grilada com tudo que ouviu do Davi, ele falou coisas incríveis, outras nem tanto. Ele falou tudo com muita certeza, ela focou só nas coisas negativas, e está preocupada. Enfim, nada me tira da cabeça que Davi teve informações sobre oq está acontecendo aqui fora.", cat: "reality tv triste" },
+        { id: 162, url: "https://x.com/mariaholimpiio/status/1880736947158823401/video/1", desc: "UH ERIKA HILTON", cat: "feliz" },
+        { id: 163, url: "https://x.com/acervonicoo/status/2065128109892882806/video/1", desc: "loira cheia de ódio dando vários tiros pro alto", cat: "feliz triste engraçado" },
+        { id: 164, url: "https://x.com/hoepetras/status/1934652875222769984/video/1", desc: "marriah posando para fotos e ao fundo fogos", cat: "feliz" },
+        { id: 165, url: "https://x.com/qqrmeme/status/2084410632133333269/video/1", desc: "ai eu não gosto desse verbo famosa porque famoso pra mim é deus tipo olha que nem postei", cat: "tv feliz engraçado" },
+        { id: 166, url: "https://x.com/acervo2portodos/status/2073858788948340873/video/1", desc: "Rica solitária abrindo cerveja para entrosar enturmar se sentir acolhida e tentar preencher o vazio que sente dentro de si dois por todos lata de Skol", cat: "feliz engraçado" },
+        { id: 168, url: "https://x.com/fwniter/status/1690881220769447936/video/1", desc: "Ela disse que não tinha o controle próprio dinheiro nem pra despesas mínimas", cat: "triste financeiro" },
+        { id: 169, url: "https://x.com/kylieguiacervo/status/2083596794580078710/video/1", desc: "kylie gui esquecendo e não terminando nenhuma frase", cat: "triste engraçado" },
+        { id: 170, url: "https://x.com/kylieguiacervo/status/1445277797023375362/video/1", desc: "mamacita no seu iate", cat: "feliz financeiro" },
+        { id: 171, url: "https://x.com/jckblues/status/1658302772020666370/video/1", desc: "Ana Clara anando meio triste na festa", cat: "reality triste" },
+        { id: 172, url: "https://x.com/crfthv/status/1785849683375468804/video/1", desc: "deolane meme vem pro mundão", cat: "feliz deolane engraçado" },
+        { id: 173, url: "https://x.com/acervozx/status/1846016453901705452/video/1", desc: "Uma mulher asiática triste do lado de fora na neve fumando um cigarro, depois jogando-o no chão e correndo para longe ao som de 'When the Sun Hits'", cat: "triste" },
+        { id: 174, url: "https://x.com/acervo_kyliegui/status/2081795624379306472/video/1", desc: "Kyliegui fugindo de algo muito forty", cat: "engraçado" },
+        { id: 175, url: "https://x.com/rovnni/status/2082875722717098271/video/1", desc: "anão correndo de um lado para o outro", cat: "feliz engraçado" },
+        { id: 176, url: "https://x.com/Vsaidabighit/status/1463135360607735816/video/1", desc: "mulher pepita rindo de algo ou alguém no avião", cat: "feliz engraçado" },
+        { id: 177, url: "https://x.com/yourspingu/status/2082726292412059781/video/1", desc: "ratinho armandinho", cat: "triste animais engraçado" },
+        { id: 178, url: "https://x.com/acervonicoo/status/2082871470024274070/video/1", desc: "um beijo pro amapá a gente tá sem luz e vendo você pelo wi-fi da renner amooo eu acho o auge então vamo lá (fernanda coxta)", cat: "feliz engraçado" },
+        { id: 179, url: "https://x.com/norraniae/status/2077365326845513819/video/1", desc: "beyonce pá tirou nela", cat: "triste" },
+        { id: 180, url: "https://x.com/qqrmeme/status/2046792953960546608/video/1", desc: "mana as pessoas são doentes todo mundo é doente um bando de louco que precisa se internar tratar tratamento loucos maluco malucos fernanda coxta mulher loira influencer indignada chorando o ódio não está só aqui na internet mas no vida real vivemos em uma sociedade louca loucas", cat: "triste engraçado" },
+
+        // --- 181 ao 209 ---
+        { id: 181, url: "https://x.com/AnittaPress/status/2093162355550978329/video/1", desc: "anitta e junior rindo horrores no estrelas da casa", cat: "engraçado tv" },
+        { id: 182, url: "https://x.com/sextabenedito/status/2092392983752483061/video/1", desc: "alinne moraes passando manteiga em seu pão abalada", cat: "triste tv novelas" },
+        { id: 183, url: "https://x.com/explosionitta/status/2088090909170622564/video/1", desc: "anitta igual carminha", cat: "engraçado feliz" },
+        { id: 184, url: "https://x.com/cmilakc/status/2092431016690418120/video/1", desc: "anitta rindo do estrelas da casa", cat: "engraçado feliz" },
+        { id: 185, url: "https://x.com/sextabenedito/status/2092051869283516712/video/1", desc: "Ala Premium baby novela por você meme", cat: "engraçado novelas tv" },
+        { id: 186, url: "https://x.com/badnittaa/status/2092005807550349779/video/1", desc: "kylegui ao som de okê de anitta em montanha russa", cat: "engraçado" },
+        { id: 187, url: "https://x.com/acervotv/status/2091729186318655997/video/1", desc: "tá porra dona olívia, aqui tem livro que só a peste! diz graça (márcia de oliveira) xingando na novela infantil carrossel", cat: "engraçado" },
+        { id: 188, url: "https://x.com/saysolucaz/status/1544428930790211584/video/1", desc: "pereirão", cat: "engraçado" },
+        { id: 189, url: "https://x.com/multishow/status/1873443792021504289/video/1", desc: "anitta de mim vocês podem esperar tudo inclusive nada", cat: "engraçado" },
+        { id: 190, url: "https://x.com/acervonicoo/status/2085057278680387678/video/1", desc: "inquisição das bruxas em chiquititas (burra burra burra)", cat: "engraçado triste" },
+        { id: 191, url: "https://x.com/oocbrazill/status/1903625543431409832/video/1", desc: "mulher se assusta ao ver uma arm4", cat: "engraçado" },
+        { id: 192, url: "https://x.com/acervozinho/status/2038764267751531005/video/1", desc: "gretchen desacredita do que acabou de ler julgando sem paciência sem palavras", cat: "engraçado triste" },
+        { id: 193, url: "https://x.com/purposebldwn_/status/2090184238880432475/video/1", desc: "por favor gente, arruma um emprego pra vocês… arruma um serviço", cat: "" },
+        { id: 194, url: "https://x.com/qqrmeme/status/2035703039240401180/video/1", desc: "homem de camiseta verde rindo com a boca tão aberta que não sai nem som barulho gargalhando", cat: "engraçado" },
+        { id: 195, url: "https://x.com/acervogeral/status/1802703118737551377/video/1", desc: "um glorioso macaco agasalhado correndo apressado pela rua parecendo que vai tirar o pai da forca", cat: "engraçado" },
+        { id: 196, url: "https://x.com/qqrmeme/status/1558241227262332928/video/1", desc: "gente como cês são fofos na internet né cadela arroba vocês vcs muito que lindo quanto amor no coração se mata smt queria ser sua amiga humberto anitta fazendo live no instagram com uma toalha cabeça se maquiando lendo os comentários de haters hate ataques ódio e rindo debochando", cat: "engraçado" },
+        { id: 197, url: "https://x.com/AcervoFace/status/1790932528326406365/video/1", desc: "mulher loira de trança sandra susi clarividente falando dizendo sou sensitiva paranormal vidente mestre em reiki consultora em feng shui e bruxa eu sou muitas em uma só em algum programa do SBT", cat: "engraçado" },
+        { id: 198, url: "https://x.com/qqrmeme/status/1361033196482289670/video/1", desc: "vai dar tudo certo deus está conosco mari gonzalez baianinha segurando flay flayslane no bbb20 ao som da música dramática de twin peaks laura palmer’s theme david lynch bbb 2020 drama morte cadáver defunto tristeza", cat: "engraçado triste feliz" },
+        { id: 199, url: "https://x.com/meusdocumento/status/2089830199609430479/video/1", desc: "baratas anitta musica", cat: "engraçado" },
+        { id: 200, url: "https://x.com/tidinhakalimann/status/1880808200095850818/video/1", desc: "mulheres amigas trabalhando juntas em um spa de depilação e se acabando de rir Celebrity Super Spa waxing laughing Rustie and Jeni", cat: "engraçado" },
+        { id: 201, url: "https://x.com/qqrmeme/status/2089725253249610009/video/1", desc: "Wanessa Wolf falando eeéh gata compilado", cat: "engraçado" },
+        { id: 202, url: "https://x.com/allisx86/status/2040550478744805751/video/1", desc: "gatinho aleatório de boa sem pensar em nada", cat: "animais" },
+        { id: 203, url: "https://x.com/acervodafrancis/status/1699487816336478612/video/1", desc: "eu acho que o pessoal vai ficar um pouco bolado comigo, mas eu vou falar porque tá entalado até aqui e eu preciso falar", cat: "engraçado" },
+        { id: 204, url: "https://x.com/meusdocumento/status/2088305044277833878/video/1", desc: "e o clipe é maravilhoso, o clipe é genial nando reis", cat: "engraçado feliz" },
+        { id: 205, url: "https://x.com/viroufesta/status/2088275494357598575/video/1", desc: "CLIMÃO AO VIVO! Ana Maria Braga, mais uma vez, sendo muito ariana, ficando sem paciência por falarem com ela no diminutivo!", cat: "tv" },
+        { id: 206, url: "https://x.com/benifalcone/status/2087286308259434930/video/1", desc: "anitta rindo, saia justa", cat: "engraçado" },
+        { id: 207, url: "https://x.com/acervotelo/status/2051077740678308276/video/1", desc: "patixa teló de pijama branco orando pedindo perdão pra Deus obigadu meu senhor obigadu pelo teu carinho", cat: "patixa engraçado" },
+        { id: 208, url: "https://x.com/Y4SHWA/status/2072004036102967515/video/1", desc: "patixa telo lola buita desfilando servindo catwalk no aeroporto com seu aerolook azul em homenagem ao boi caprichoso ao som de dance da wor$t girl in america slayyyter meme humor reels tiktok", cat: "patixa feliz engraçado" },
+        { id: 209, url: "https://x.com/sofiacervotrans/status/1544846506041249797/video/1", desc: "tulla luana rindo alto e falando ai joão essa foi boa", cat: "engraçado tulla" },
+
+        // --- 210 ao 227 ---
+        { id: 210, url: "https://x.com/qqrmeme/status/1542978359684120576/video/1", desc: "Pastora Nadir Silva lendo comentário de seguidor com medo de ir para o inferno e respondendo: eu não quero ir pro inferno — você vai sim", cat: "engraçado" },
+        { id: 211, url: "https://x.com/hrveiga/status/2097799075303203067/video/1", desc: "Bolsonaro dizendo ninguém vai pegar meu telefone e depois: pegaram meu telefone", cat: "triste engraçado" },
+        { id: 212, url: "https://x.com/acervodememesb/status/1732051059080622125/video/1", desc: "Valesca Popozuda bastante emocionada ouvindo uma versão clássica de piano de Beijinho no Ombro", cat: "engraçado" },
+        { id: 213, url: "https://x.com/guillensgabi/status/2093723942275973614/video/1", desc: "Sorriso sumindo enquanto o clima fica pesadíssimo", cat: "engraçado triste" },
+        { id: 214, url: "https://x.com/RobertHenrik/status/2093801329101574416/video/1", desc: "Maya falando para", cat: "engraçado feliz" },
+        { id: 215, url: "https://x.com/oquepequena0/status/2096356549677502642/video/1", desc: "Apresentadora dizendo que vai para o estúdio dois entrevistar e dando só dois passos para chegar ao estúdio", cat: "engraçado tv" },
+        { id: 216, url: "https://x.com/LS811922/status/2093886877992403355/video/1", desc: "Silvio Santos vendo Playboy em pleno horário nobre da TV brasileira", cat: "engraçado tv" },
+        { id: 217, url: "https://x.com/acervoaninha/status/1513232314393939978/video/1", desc: "Anitta xingando com pii por cima, censurada", cat: "engraçado" },
+        { id: 218, url: "https://x.com/souvascodagama_/status/2094114911085363678/video/1", desc: "Homem pulando e testando rede de varanda; ele se joga várias vezes mas não cai", cat: "feliz triste engraçado" },
+        { id: 219, url: "https://x.com/qqrmeme/status/1577649018024386563/video/1", desc: "Compilado da Regina Rouca gritando mentira, mentiraaa e desmentindo mentiras e fake news a seu respeito", cat: "triste" },
+        { id: 220, url: "https://x.com/HEISJAGO/status/2054738162354680159/video/1", desc: "Macaco em vídeo de IA fumando e atirando para cima", cat: "animais" },
+        { id: 221, url: "https://x.com/acervommes/status/1653462217478553606/video/1", desc: "Ivete Sangalo perguntando quem é você para um unicórnio no The Masked Singer Brasil", cat: "engraçado tv" },
+        { id: 222, url: "https://x.com/uainitto/status/1700199228440445386/video/1", desc: "Grupo de jovens dançando felizes, tipo FitDance", cat: "feliz" },
+        { id: 223, url: "https://x.com/mirwgem/status/2099309432135963053/video/1", desc: "Zara Larsson dançando de cria no Rock in Rio", cat: "feliz" },
+        { id: 224, url: "https://x.com/acervocaotisa/status/1807309368741822623/video/1", desc: "Rodrigo Doll apresentador de múltiplas personalidades: Angélica, Sandy, Eliana, Paula Fernandes, Adriane Galisteu, Joelma, Mara Maravilha, Ivete Sangalo e Dercy Gonçalves", cat: "engraçado tv" },
+        { id: 225, url: "https://x.com/djminguel/status/1346309687348785156/video/1", desc: "Silvetty Montilla fazendo poses para o vídeo ao som de Voulez-Vous", cat: "engraçado" },
+        { id: 226, url: "https://x.com/acervodoguinhos/status/2095903751781408896/video/1", desc: "Cachorrinho estático vivendo", cat: "animais feliz" },
+        { id: 227, url: "https://x.com/qqrmeme/status/1542978359684120576/video/1", desc: "Pastora Nadir Silva lendo comentário de seguidor com medo de ir para o inferno e respondendo: eu não quero ir pro inferno — você vai sim", cat: "engraçado" },
+        // --- 228 ao 252 ---
+        { id: 228, url: "https://x.com/sujapkrlh/status/2100766381834748040/video/1", desc: "para de passar vergonha fica caladin sô meu Deus do céu vexame cala a boca", cat: "triste" },
+        { id: 229, url: "https://x.com/glayzinhooo/status/1564232590030249984/video/1", desc: "Cláudia Raia para Anitta: parabéns garota, você é brava! Coisa linda! Tô toda cagada", cat: "feliz" },
+        { id: 230, url: "https://x.com/midiasluc/status/2095430445320085903/video/1", desc: "gretchen atuando peça paixão de cristo", cat: "gretchen" },
+        { id: 231, url: "https://x.com/ExtensaoAnitta/status/2101819195700731990/video/1", desc: "Anitta dando nota 10 pra tudo cantora morena de bem com a vida avaliando e dando nota dez pra tudo e todos em programa de luciano huck", cat: "tv feliz" },
+        { id: 232, url: "https://x.com/acervozx/status/1815035909189820724/video/1", desc: "web diva tulla luana comendo comida almoço almoçando", cat: "tulla" },
+        { id: 233, url: "https://x.com/danesmore/status/2091664020751130849/video/1", desc: "Mariana Ximenes dando várias notas 10 no programa do hulk", cat: "tv feliz" },
+        { id: 234, url: "https://x.com/WalkenesLagares/status/2101516654257602860/video/1", desc: "Patixa feliz dançando e cantando perto do DJ", cat: "feliz patixa" },
+        { id: 235, url: "https://x.com/Acervogagas/status/1408914601018806277/video/1", desc: "Solange chorando passando mal e indo embora de ambulância", cat: "triste tv" },
+        { id: 236, url: "https://x.com/Acervogagas/status/1549887054380662785/video/1", desc: "solange e cremilda andando de moto ao som de motomami", cat: "feliz tv" },
+        { id: 237, url: "https://x.com/Acervogagas/status/1549159285300641794/video/1", desc: "Cremilda fazendo sinal de baseado pra Solange", cat: "feliz tv" },
+        { id: 238, url: "https://x.com/Acervogagas/status/1543697115259469824/video/1", desc: "Cremilda segurando tubo e falando uh que delicia", cat: "feliz engraçado tv" },
+        { id: 239, url: "https://x.com/Acervogagas/status/1534629129655619587/video/1", desc: "Cremilda na festa junina falando que beija mulher", cat: "engraçado tv" },
+        { id: 240, url: "https://x.com/Acervogagas/status/1527433691001241607/video/1", desc: "Solange segurando chinelo e falando que vai dar na cara de alguém", cat: "triste tv" },
+        { id: 241, url: "https://x.com/Acervogagas/status/1476675844353540097/video/1", desc: "Compilado da Solange ameaçando sair do emprego", cat: "tv" },
+        { id: 242, url: "https://x.com/Acervogagas/status/1474580978261798919/video/1", desc: "Gaga Solange desejando feliz natal 70x", cat: "feliz tv" },
+        { id: 243, url: "https://x.com/Acervogagas/status/1474442879238029313/video/1", desc: "Mari Baianinha e Gagas comendo ceia de natal", cat: "engraçado tv" },
+        { id: 244, url: "https://x.com/Acervogagas/status/1462124951264276489/video/1", desc: "Solange rezando dentro do carro", cat: "tv" },
+        { id: 245, url: "https://x.com/Acervogagas/status/1456028711942250500/video/1", desc: "Solange limpando lágrima com musica de suspense de fundo", cat: "triste tv" },
+        { id: 246, url: "https://x.com/Acervogagas/status/1455629486460973056/video/1", desc: "Solange e Rodrigo Faro interpretando Lady Gaga e Bradley Cooper", cat: "engraçado tv" },
+        { id: 247, url: "https://x.com/Acervogagas/status/1454552630072684549/video/1", desc: "Cremilda dormindo no meio da matéria sono", cat: "triste" },
+        { id: 248, url: "https://x.com/Acervogagas/status/1454199588429176844/video/1", desc: "ai ai eu to passando mal pelo amor de deeus Gaga", cat: "tv" },
+        { id: 249, url: "https://x.com/Acervogagas/status/1453461067514908681/video/1", desc: "Ele finge que não me conhece pq tem inveja", cat: "tv" },
+        { id: 250, url: "https://x.com/patixaacervo/status/2068039082400207042/video/1", desc: "patixa telo mandando sua amiga calar a boca e ficando estressada", cat: "triste" },
+        { id: 251, url: "https://x.com/acervodehlu/status/2070993040735416830/video/1", desc: "dri e rê dois por todos tentando se comunicar sem saber falar inglês comer rangar botar pra dentro", cat: "" },
+        { id: 252, url: "https://x.com/qqrmemeadm/status/1614666181469675520/video/1", desc: "o mar serenou quando ela pisou na areia aghata agatha nunes mulher menina andando passeando desfilando na praia tocando ao som da música de clara nunes verão prainha muito simpática", cat: "feliz" },
+
+        // --- 253 ao 278 ---
+        { id: 253, url: "https://x.com/gay_reactions/status/2108705017742168232/video/1", desc: "Tate McRae analisando e olhando para as modelos da passarela.", cat: "triste" },
+        { id: 254, url: "https://x.com/ponyyyboy_/status/2130343683962667204/video/1", desc: "Eliana enchendo Beats de adoçante meme ao som de batendo coxa Pedro Sampaio", cat: "feliz engraçado" },
+        { id: 255, url: "https://x.com/poorrathai/status/2126080363894304969/video/1", desc: "mulheres felizes dançando ao som de stereo love", cat: "feliz" },
+        { id: 256, url: "https://x.com/bchartsnet/status/1968072006391435280/video/1", desc: "Você vai na última festa da fazenda? Tem que ir né fia é contrato", cat: "triste reality" },
+        { id: 257, url: "https://x.com/qqrmeme/status/1469291001420394496/video/1", desc: "bicha hm quer saber da história quero assim mulher pepita contando um acontecimento se expondo fofoca fofocando de uma falando pra amiga pro amigo gesticulando bixa viado mona era uma vez", cat: "feliz" },
+        { id: 258, url: "https://x.com/acervonicoo/status/1879350051958559087/video/1", desc: "ué gente queixuda trabalhando", cat: "feliz" },
+        { id: 259, url: "https://x.com/guussstta/status/1862209306541633887/video/1", desc: "rapaz na academia malhando engraçado", cat: "engraçado" },
+        { id: 260, url: "https://x.com/tidinhakalimann/status/1699565858551472269/video/1", desc: "Cremilda irmã da Gaga de Ilhéus ao de Vogue em uma sessão de fotos rindo horrores olhando os resultado de suas fotos", cat: "feliz engraçado" },
+        { id: 261, url: "https://x.com/falameuanjo/status/1825980284694671414/video/1", desc: "pipoco pipoco pipoco pode soltar balaço", cat: "tv engraçado" },
+        { id: 262, url: "https://x.com/anittanyx/status/2124300907567628578/video/1", desc: "vocês acham que eu sou cruel cruel é a vida", cat: "triste feliz" },
+        { id: 263, url: "https://x.com/eicisco/status/2124263516861301062/video/1", desc: "é desejo", cat: "feliz" },
+        { id: 264, url: "https://x.com/betrix_a/status/2123918594224361913/video/1", desc: "mulher dançando feliz com sua bebida e seu copo numa balada", cat: "feliz" },
+        { id: 265, url: "https://x.com/fvlechay/status/2123499988978405611/video/1", desc: "tá indo fazer o que? não vou te contar nem te conheço chay", cat: "engraçado" },
+        { id: 266, url: "https://x.com/marc13l/status/2123597752118780279/video/1", desc: "eu não sou materialista se me pedir tudo que eu tenho eu dou", cat: "engraçado" },
+        { id: 267, url: "https://x.com/acervotv/status/2094190528594169918/video/1", desc: "compilado de alimentos e bebidas aprovados pela nutricionista de araque dr.ª lorca (fabiana karla) no programa zorra total e dizendo seu bordão “pode”", cat: "engraçado tv" },
+        { id: 268, url: "https://x.com/acervyyo/status/2122473543862722944/video/1", desc: "Paulo Gustavo/senhora dos absurdos dando um tapa em uma bicha e mandando ele sair dali", cat: "engraçado" },
+        { id: 269, url: "https://x.com/victor_cb9/status/2119264378629583088/video/1", desc: "precisa superar essa mentalidade de favelado todo mundo odeia o Chris", cat: "engraçado tv" },
+        { id: 270, url: "https://x.com/acervobelissimo/status/2117610113510826189/video/1", desc: "depois manda meu pix lá", cat: "engraçado" },
+        { id: 271, url: "https://x.com/acervonicoo/status/2116587353049321523/video/1", desc: "qual foi binha? tudo que eu faço pra você nunca sai bom, se tiver incomodada... contrate um fotógrafo, faça uma plástica, que fica tudo idêntico", cat: "engraçado" },
+        { id: 272, url: "https://x.com/nvvarroo/status/2116241223597826540/video/1", desc: "Toy Story passando vários slides rapidamente", cat: "engraçado" },
+        { id: 273, url: "https://x.com/meusdocumento/status/2086678253369004394/video/1", desc: "ah bota um chroma key aqui em casa eu não to afim de sair de casa eu faço um alguma coisa assim no ritmo da música ces entregam pra ela deseja sucesso obrigada paulo gustavo interpretando cantora famosa rica que não quer ter contato sair de casa", cat: "engraçado" },
+        { id: 274, url: "https://x.com/dilmafazendo/status/2116324636518494609/video/1", desc: "Dilma com leque do arco-íris no metrô cheio de um povo gay animado", cat: "engraçado" },
+        { id: 275, url: "https://x.com/shrekinha_sapph/status/2116177346763899001/video/1", desc: "Soraia falando que a representante de um país de um Brasil cheio de pau na cara a cara branca de pó", cat: "engraçado" },
+        { id: 276, url: "https://x.com/andersonnsanto/status/2115887903935193404/video/1", desc: "Erika rindo muito Ain meu Deus do céu", cat: "engraçado" },
+        { id: 277, url: "https://x.com/lucianocarvaiho/status/1297612774613426176/video/1", desc: "Dilma ensinando a fazer macarrão aos repórteres", cat: "feliz" },
+        { id: 278, url: "https://x.com/qqrmeme/status/2121743148418232618/video/1", desc: "ai meu deus acerola goiaba morango abacaxi laranja e aí eai iai eae valha eu me esqueci não sei do que é q a mãe gosta", cat: "engraçado" }
+    ];
+
+    // LÓGICA DE EMBARALHAMENTO DIÁRIO
+    function gerarSementeDiaria() {
+        const hoje = new Date();
+        return hoje.getFullYear() * 10000 + (hoje.getMonth() + 1) * 100 + hoje.getDate();
+    }
+
+    function geradorAleatorio(semente) {
+        return function() {
+            var t = semente += 0x6D2B79F5;
+            t = Math.imul(t ^ t >>> 15, t | 1);
+            t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        }
+    }
+
+    function embaralharDiariamente(array) {
+        let novoArray = [...array];
+        const random = geradorAleatorio(gerarSementeDiaria());
+        for (let i = novoArray.length - 1; i > 0; i--) {
+            const j = Math.floor(random() * (i + 1));
+            [novoArray[i], novoArray[j]] = [novoArray[j], novoArray[i]];
+        }
+        return novoArray;
+    }
+
+    // --- NOVA FUNÇÃO: ROLETA (Surpreenda-me) ---
+    function surpreendaMe() {
+        const available = memes.filter(m => document.querySelector(`.card[data-meme-id="${m.id}"][data-video-url]`));
+        if (!available.length) { alert("Aguarde o carregamento dos vídeos disponíveis."); return; }
+        const randomMeme = available[Math.floor(Math.random() * available.length)];
+        window.open(randomMeme.url, '_blank');
+    }
+
+    const memesEmbaralhados = embaralharDiariamente(memes);
+    const grid = document.getElementById('memeGrid');
+    let currentFilter = 'all';
+
+    function renderCards() {
+        grid.innerHTML = ''; 
+        memesEmbaralhados.forEach(meme => {
+            let tagsHtml = '';
+            let classes = '';
+            meme.cat.split(' ').forEach(c => {
+                if (c.trim() !== '') {
+                    tagsHtml += `<span class="tag">${c}</span>`;
+                    classes += `${c} `;
+                }
+            });
+
+            let tweetId = '';
+            let username = '';
+            try {
+                const domain = meme.url.includes('x.com/') ? 'x.com/' : 'twitter.com/';
+                const urlParts = meme.url.split(domain)[1];
+                username = urlParts ? urlParts.split('/status/')[0] : '';
+                tweetId = urlParts ? urlParts.split('/status/')[1].split('/')[0].split('?')[0] : '';
+            } catch (e) {
+                console.error("Erro ao ler URL do vídeo: ", meme.id);
+            }
+
+            // Gerando números base para Likes e Views
+            const targetViews = Math.floor(Math.random() * 80000) + 15000;
+            const targetLikes = Math.floor(targetViews * (Math.random() * 0.15 + 0.02)); 
+
+            const card = document.createElement('div');
+            card.className = `card item ${classes}`;
+            card.dataset.memeId = meme.id;
+            card.innerHTML = `
+                <div class="card-frame" data-tweet-id="${tweetId}" data-username="${username}">
+                    <div class="play-icon">▶</div>
+                    ${username.toLowerCase() !== 'tvglobo' ? `
+                    <button class="download-circle" disabled data-action="download" onclick="event.stopPropagation(); downloadVideo(this)" title="Baixar vídeo MP4" aria-label="Baixar vídeo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+                    </button>` : ''}
+                </div>
+                <div class="card-content">
+                    <div class="card-tags">${tagsHtml}</div>
+                    
+                    <div class="card-metrics">
+                        <span class="views-metric" data-target="${targetViews}">👁️ 0</span>
+                        <span class="likes-metric" data-target="${targetLikes}">❤️ 0</span>
+                    </div>
+
+                    <div class="card-desc"><strong>#${meme.id}</strong> - ${meme.desc}</div>
+                    <div class="card-actions">
+                        <a href="${meme.url}" target="_blank" class="btn btn-open">Abrir no X</a>
+                        <button class="btn btn-copy" onclick="copyUrl('${meme.url}')">Copiar Link</button>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+
+        observeMedia();
+    }
+
+    // --- NOVA FUNÇÃO: Animar Métricas ---
+    function animateValue(obj, start, end, duration, prefix) {
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            obj.innerHTML = prefix + Math.floor(progress * (end - start) + start).toLocaleString('pt-BR');
+            if (progress < 1) {
+                window.requestAnimationFrame(step);
+            }
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    // Consulta os dois provedores; falhas não apagam o cadastro original.
+    async function resolveMedia(username, tweetId) {
+        for (const host of ['api.fxtwitter.com', 'api.vxtwitter.com']) {
+            try {
+                const response = await fetch(`https://${host}/${username}/status/${tweetId}`, {signal: AbortSignal.timeout(12000)});
+                if (!response.ok) continue;
+                const data = await response.json();
+                const media = data.tweet?.media?.videos || data.tweet?.media?.all || data.media_extended || [];
+                const video = media.find(m => (m.type === 'video' || m.type === 'gif') && m.url);
+                if (video) return {videoUrl: video.url, thumbUrl: video.thumbnail_url || ''};
+            } catch (error) { console.debug('Falha temporária', host, tweetId); }
+        }
+        return {videoUrl: '', thumbUrl: ''};
+    }
+
+    function observeMedia() {
+        const observer = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const frame = entry.target;
+                    
+                    // Dispara a animação das métricas (uma única vez por card)
+                    const card = frame.closest('.card');
+                    if (!card.classList.contains('metrics-animated')) {
+                        card.classList.add('metrics-animated');
+                        
+                        const viewsSpan = card.querySelector('.views-metric');
+                        const likesSpan = card.querySelector('.likes-metric');
+                        
+                        animateValue(viewsSpan, 0, parseInt(viewsSpan.getAttribute('data-target')), 1500, '👁️ ');
+                        animateValue(likesSpan, 0, parseInt(likesSpan.getAttribute('data-target')), 1500, '❤️ ');
+                    }
+
+                    // Carrega os vídeos do X
+                    const tweetId = frame.getAttribute('data-tweet-id');
+                    const username = frame.getAttribute('data-username');
+
+                    if (tweetId && !frame.classList.contains('media-loaded')) {
+                        frame.classList.add('media-loaded');
+
+                        resolveMedia(username, tweetId)
+                            .then(({thumbUrl, videoUrl}) => {
+                                if (!videoUrl) {
+                                    card.classList.add('media-unavailable');
+                                    return;
+                                }
+                                if (thumbUrl) {
+                                    const img = document.createElement('img');
+                                    img.src = thumbUrl;
+                                    img.className = 'thumb-img';
+                                    img.onload = () => { img.style.opacity = '1'; };
+                                    frame.insertBefore(img, frame.firstChild);
+                                }
+
+                                if (videoUrl) {
+                                    card.dataset.videoUrl = videoUrl;
+                                    const downloadButton = card.querySelector('[data-action="download"]');
+                                    if (downloadButton) downloadButton.disabled = false;
+                                    const video = document.createElement('video');
+                                    video.src = videoUrl;
+                                    video.className = 'preview-video';
+                                    video.muted = true; // começa mudo; o áudio é ativado no hover após interação do usuário
+                                    video.volume = 1.0;
+                                    video.loop = true;
+                                    video.playsInline = true;
+                                    video.preload = 'none'; 
+                                    
+                                    video.addEventListener('error', () => { card.classList.add('media-unavailable'); delete card.dataset.videoUrl; });
+                                    const playIcon = frame.querySelector('.play-icon');
+                                    frame.insertBefore(video, playIcon);
+                                    
+                                    card.addEventListener('mouseenter', async () => {
+                                        // Pausa qualquer outro preview que esteja tocando
+                                        document.querySelectorAll('.preview-video').forEach(other => {
+                                            if (other !== video) {
+                                                other.pause();
+                                                other.muted = true;
+                                                other.style.opacity = '0';
+                                            }
+                                        });
+
+                                        video.muted = false;
+                                        video.volume = 1.0;
+                                        video.style.opacity = '1';
+                                        playIcon.style.opacity = '0';
+
+                                        try {
+                                            await video.play();
+                                        } catch (e) {
+                                            // Alguns navegadores bloqueiam autoplay com som até o primeiro clique.
+                                            // Nesse caso, toca mudo; após uma interação, o hover poderá ter áudio.
+                                            video.muted = true;
+                                            video.play().catch(() => {});
+                                        }
+                                    });
+
+                                    card.addEventListener('mouseleave', () => {
+                                        video.pause();
+                                        video.currentTime = 0;
+                                        video.muted = true;
+                                        video.style.opacity = '0';
+                                        playIcon.style.opacity = '1';
+                                    });
+                                }
+                            })
+                            .catch(err => {
+                                card.classList.add("media-unavailable");
+                                console.log("Vídeo não verificado nesta visita:", tweetId, err);
+                            });
+                    }
+                }
+            });
+        }, { rootMargin: "200px" });
+
+        document.querySelectorAll('.card-frame').forEach(frame => {
+            observer.observe(frame);
+        });
+    }
+
+    function filterSelection(c) {
+        currentFilter = c;
+        const btns = document.getElementsByClassName("filter-btn");
+        for (let i = 0; i < btns.length; i++) {
+            btns[i].classList.remove("active");
+        }
+        if(event && event.currentTarget) {
+            event.currentTarget.classList.add("active");
+        }
+        searchAndFilter();
+    }
+
+    function searchCards() {
+        searchAndFilter();
+    }
+
+    function searchAndFilter() {
+        const query = document.getElementById("searchInput").value.toUpperCase();
+        const cards = document.getElementsByClassName("card");
+
+        for (let i = 0; i < cards.length; i++) {
+            const desc = cards[i].getElementsByClassName("card-desc")[0];
+            const txtValue = desc ? (desc.textContent || desc.innerText) : "";
+            
+            const matchesSearch = txtValue.toUpperCase().indexOf(query) > -1;
+            
+            let matchesFilter = false;
+            if (currentFilter === 'all') {
+                matchesFilter = true;
+            } else {
+                const classes = cards[i].className.split(' ');
+                matchesFilter = classes.includes(currentFilter);
+            }
+
+            if (matchesSearch && matchesFilter) {
+                cards[i].classList.remove("hidden");
+            } else {
+                cards[i].classList.add("hidden");
+            }
+        }
+    }
+
+    // --- NOVA FUNÇÃO: ALERTA TOAST ELEGANTE ---
+    async function getVideoFile(button) {
+        const card = button.closest('.card');
+        const url = card.dataset.videoUrl;
+        if (!url) throw new Error('Vídeo indisponível');
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Falha ao obter vídeo');
+        const blob = await response.blob();
+        if (!blob.size || !(/video\/mp4/i.test(blob.type) || /\.mp4(?:[?#]|$)/i.test(url))) throw new Error('MP4 indisponível');
+        const id = card.querySelector('.card-frame').dataset.tweetId;
+        return new File([blob], `meme-${id}.mp4`, {type: 'video/mp4'});
+    }
+
+    async function downloadVideo(button) {
+        button.disabled = true;
+        try {
+            const file = await getVideoFile(button);
+            const url = URL.createObjectURL(file);
+            const a = document.createElement('a');
+            a.href = url; a.download = file.name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            showToast('Download solicitado!');
+        } catch (e) {
+            showToast('Download indisponível. Abra o vídeo no X.');
+        } finally { button.disabled = false; }
+    }
+
+    function showToast(message = 'Link copiado com sucesso! ✨') {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.className = "show";
+        setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+    }
+
+    function copyUrl(url) {
+        navigator.clipboard.writeText(url).then(() => {
+            showToast();
+        }).catch(err => {
+            console.error('Erro ao copiar: ', err);
+        });
+    }
+
+    renderCards();
+</script>
+
+</body>
+</html>  
